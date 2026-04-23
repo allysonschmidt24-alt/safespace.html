@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Outside Time 🌿</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&family=Playfair+Display:wght@500&family=Patrick+Hand&display=swap" rel="stylesheet">
+
+<style>
+:root { --accent:#7aa87a; }
+
+body {
+  margin:0;
+  font-family:'Quicksand',sans-serif;
+  color:#4f6f52;
+  transition: background 0.8s ease;
+}
+
+/* 🌿 layout */
+.container {
+  display:grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap:20px;
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+
+/* 🌸 panels */
+.panel {
+  background:rgba(255,255,255,0.75);
+  border-radius:25px;
+  padding:20px;
+  backdrop-filter:blur(10px);
+  box-shadow:0 20px 40px rgba(0,0,0,0.08);
+}
+
+/* 🌿 tabs */
+.tabs {
+  grid-column:span 2;
+  display:flex;
+  justify-content:center;
+  gap:8px;
+}
+
+.tab {
+  padding:6px 12px;
+  border:none;
+  border-radius:12px;
+  background:#e8efe8;
+  cursor:pointer;
+}
+
+.tab.active {
+  background:var(--accent);
+  color:white;
+}
+
+/* 🌸 calendar */
+h1 {
+  font-family:'Playfair Display';
+  text-align:center;
+}
+
+.weekdays {
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  font-size:12px;
+  text-align:center;
+  opacity:0.6;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:10px;
+  margin-top:10px;
+}
+
+/* ✨ smaller circles */
+.day {
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:2px solid var(--accent);
+  background:white;
+  cursor:pointer;
+  transition:0.2s;
+}
+
+/* ✨ animation */
+.day.checked {
+  background:var(--accent);
+  transform:scale(1.2);
+  box-shadow:0 0 12px var(--accent);
+}
+
+/* 🌿 illustration area */
+.illustration {
+  height:120px;
+  margin-bottom:10px;
+}
+
+/* 📊 mood heatmap */
+.heatmap {
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:6px;
+  margin-top:10px;
+}
+
+.mood-dot {
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:#dfe9df;
+}
+
+/* 📚 bookshelf */
+.bookshelf {
+  display:flex;
+  align-items:flex-end;
+  gap:4px;
+  margin-top:10px;
+}
+
+.book {
+  writing-mode:vertical-rl;
+  transform:rotate(180deg);
+  border-radius:6px;
+  padding:4px;
+  font-family:'Patrick Hand';
+  cursor:text;
+}
+
+/* ✨ seasonal particles */
+.particle {
+  position:fixed;
+  border-radius:50%;
+  pointer-events:none;
+}
+
+/* rain */
+.rain {
+  width:2px;height:12px;
+  background:#9dbbd6;
+  animation:rain 1.2s linear infinite;
+}
+@keyframes rain { to { transform:translateY(100vh);} }
+
+/* leaves */
+.leaf {
+  width:8px;height:8px;
+  background:#b8895e;
+  animation:fall 8s linear infinite;
+}
+@keyframes fall {
+  0%{transform:translateY(-50px) rotate(0);}
+  100%{transform:translateY(100vh) rotate(360deg);}
+}
+
+/* petals */
+.petal {
+  width:6px;height:6px;
+  background:#e8b6c5;
+  animation:fall 6s linear infinite;
+}
+
+/* snow */
+.snow {
+  width:6px;height:6px;
+  background:white;
+  animation:fall 10s linear infinite;
+}
+</style>
+</head>
+
+<body>
+
+<div id="effects"></div>
+
+<div class="container">
+
+<div class="tabs" id="tabs"></div>
+
+<!-- LEFT PANEL -->
+<div class="panel">
+
+<div class="illustration" id="illustration"></div>
+
+<h3>Monthly Mood</h3>
+<div class="heatmap" id="heatmap"></div>
+
+<h3>Bookshelf</h3>
+<div class="bookshelf" id="bookshelf"></div>
+
+<h3>Music</h3>
+<textarea id="music"></textarea>
+
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="panel">
+
+<h1 id="monthTitle"></h1>
+
+<div class="weekdays">
+<span>S</span><span>M</span><span>T</span>
+<span>W</span><span>T</span><span>F</span><span>S</span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<p id="insight"></p>
+
+</div>
+
+</div>
+
+<script>
+const months=[
+"April","May","June","July","August","September","October","November","December"
+];
+
+let currentMonth=0;
+let currentYear=new Date().getFullYear();
+
+const grid=document.getElementById("grid");
+const tabs=document.getElementById("tabs");
+
+months.forEach((m,i)=>{
+  let b=document.createElement("button");
+  b.innerText=m.slice(0,3);
+  b.className="tab";
+  b.onclick=()=>{currentMonth=i;render();}
+  tabs.appendChild(b);
+});
+
+/* 🌸 seasonal effects */
+function setEffects(name){
+  const e=document.getElementById("effects");
+  e.innerHTML="";
+
+  let type="rain";
+  if(name==="May") type="petal";
+  if(name==="September"||name==="October"||name==="November") type="leaf";
+  if(name==="December") type="snow";
+
+  for(let i=0;i<25;i++){
+    let el=document.createElement("div");
+    el.className="particle "+type;
+    el.style.left=Math.random()*100+"vw";
+    el.style.animationDelay=Math.random()*5+"s";
+    e.appendChild(el);
+  }
+}
+
+/* 📚 bookshelf random */
+const colors=["#d8cbb5","#cbb89d","#bfa88c","#e0d4c2"];
+
+function makeBooks(){
+  const shelf=document.getElementById("bookshelf");
+  shelf.innerHTML="";
+  for(let i=0;i<7;i++){
+    let b=document.createElement("div");
+    b.className="book";
+    b.contentEditable=true;
+    b.style.height=(60+Math.random()*40)+"px";
+    b.style.width=(20+Math.random()*10)+"px";
+    b.style.background=colors[Math.floor(Math.random()*colors.length)];
+    shelf.appendChild(b);
+  }
+}
+
+/* 📊 heatmap */
+function makeHeatmap(){
+  const h=document.getElementById("heatmap");
+  h.innerHTML="";
+  for(let i=0;i<35;i++){
+    let d=document.createElement("div");
+    d.className="mood-dot";
+    h.appendChild(d);
+  }
+}
+
+function render(){
+  grid.innerHTML="";
+  const m=months[currentMonth];
+
+  document.getElementById("monthTitle").innerText=m+" "+currentYear;
+
+  document.querySelectorAll(".tab").forEach((t,i)=>{
+    t.classList.toggle("active",i===currentMonth);
+  });
+
+  const firstDay=new Date(currentYear,currentMonth+3,1).getDay();
+
+  for(let i=0;i<firstDay;i++){
+    grid.appendChild(document.createElement("div"));
+  }
+
+  let count=0;
+
+  for(let i=1;i<=31;i++){
+    let btn=document.createElement("button");
+    btn.className="day";
+
+    let key=currentYear+"-"+currentMonth+"-"+i;
+
+    if(localStorage.getItem(key)==="true"){
+      btn.classList.add("checked");
+      count++;
+    }
+
+    btn.onclick=()=>{
+      btn.classList.toggle("checked");
+      localStorage.setItem(key,btn.classList.contains("checked"));
+      render();
+    };
+
+    grid.appendChild(btn);
+  }
+
+  document.getElementById("insight").innerText=
+    "You went outside "+count+" days 🌿";
+
+  setEffects(m);
+  makeBooks();
+  makeHeatmap();
+}
+
+render();
+</script>
+
+</body>
+</html>
